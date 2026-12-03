@@ -23,6 +23,7 @@
   let metric = $state('speed'); // aba do gráfico: 'speed' | 'latency' | 'loss'
   let showAllOutages = $state(false);
   let showAllDays = $state(false);
+  let openOutage = $state(null); // queda com os trechos abertos (id + início)
 
   async function load() {
     loading = true;
@@ -88,7 +89,30 @@
   const formatLatency = (value, isAxis) => (isAxis ? Math.round(value).toString() : `${Math.round(value)} ms`);
   const lossText = (value) => `${value < 10 ? value.toFixed(1).replace('.', ',') : Math.round(value)}%`;
   const formatLoss = (value, isAxis) => (isAxis ? String(+value.toFixed(2)).replace('.', ',') : lossText(value));
-  const outageDuration = (outage) => duration(outage.start, outage.end ?? Date.now());
+  // Trechos da queda: fora, voltou (oscilação de até 30 s) e sem monitorar (app fechado ou PC desligado/suspenso).
+  // O app só manda os trechos em que o link não estava fora; os de fora são o que sobra entre eles.
+  const SEGMENT_LABEL = { down: 'fora', back: 'voltou', unmonitored: 'sem monitorar' };
+  function segmentsOf(outage) {
+    const segments = [];
+    let cursor = outage.start;
+    for (const item of [...(outage.breaks ?? [])].sort((a, b) => a.start - b.start)) {
+      if (item.start > cursor) segments.push({ kind: 'down', start: cursor, end: item.start });
+      segments.push(item);
+      cursor = Math.max(cursor, item.end);
+    }
+    if (!outage.end || outage.end > cursor) segments.push({ kind: 'down', start: cursor, end: outage.end });
+    return segments;
+  }
+  // só o tempo em que o link foi visto fora
+  const downMs = (outage) => segmentsOf(outage).filter((segment) => segment.kind === 'down')
+    .reduce((sum, segment) => sum + (segment.end ?? Date.now()) - segment.start, 0);
+  const outageKey = (outage) => outage.id + outage.start;
+  function outageDuration(outage) {
+    const observed = duration(0, downMs(outage));
+    if (outage.breaks?.length) return `${observed} fora`;
+    return outage.end ? observed : `fora há ${observed}`;
+  }
+  const segmentRange = (segment) => (segment.end ? `${dateTime(segment.start)} – ${dateTime(segment.end)}` : `${dateTime(segment.start)} – agora`);
   const dayTotal = (day) => Object.values(day.v).reduce((sum, values) => sum + values[0], 0);
 
   const dash = '—';
@@ -170,12 +194,35 @@
       <p class="muted">Nenhuma queda registrada nos últimos 30 dias.</p>
     {:else}
       <ul class="outages">
-        {#each showAllOutages ? data.outages : data.outages.slice(0, OUTAGES_SHOWN) as outage (outage.id + outage.start)}
+        {#each showAllOutages ? data.outages : data.outages.slice(0, OUTAGES_SHOWN) as outage (outageKey(outage))}
+          {@const segments = segmentsOf(outage)}
+          {@const expanded = openOutage === outageKey(outage)}
           <li>
-            <span class="dot" class:open={!outage.end} aria-hidden="true"></span>
-            <span class="what"><strong>{outage.name}</strong> <span class="muted">{outageLabel[outage.health] ?? 'Fora do ar'}</span></span>
-            <span class="when num">{dateTime(outage.start)}</span>
-            <span class="duration num">{outage.end ? outageDuration(outage) : `fora há ${outageDuration(outage)}`}</span>
+            {#snippet row()}
+              <span class="dot" class:open={!outage.end} aria-hidden="true"></span>
+              <span class="what">
+                <strong>{outage.name}</strong> <span class="muted">{outageLabel[outage.health] ?? 'Fora do ar'}</span>
+                {#if segments.length > 1}<span class="muted"> · {segments.length} trechos</span>{/if}
+              </span>
+              <span class="when num">{dateTime(outage.start)}</span>
+              <span class="duration num">{outageDuration(outage)}</span>
+            {/snippet}
+            {#if segments.length > 1}
+              <button class="row" aria-expanded={expanded} onclick={() => (openOutage = expanded ? null : outageKey(outage))}>{@render row()}</button>
+              {#if expanded}
+                <ol class="segments">
+                  {#each segments as segment (segment.start + segment.kind)}
+                    <li class={segment.kind}>
+                      <span class="range num">{segmentRange(segment)}</span>
+                      <span class="kind">{SEGMENT_LABEL[segment.kind]}</span>
+                      <span class="length num">{segment.end ? duration(segment.start, segment.end) : `há ${duration(segment.start, Date.now())}`}</span>
+                    </li>
+                  {/each}
+                </ol>
+              {/if}
+            {:else}
+              <div class="row">{@render row()}</div>
+            {/if}
           </li>
         {/each}
       </ul>
@@ -254,10 +301,19 @@
   th .key { margin-right: 6px; }
 
   .outages { list-style: none; padding: 0; margin: 0; }
-  .outages li {
+  .outages > li { border-bottom: 1px solid var(--line-soft); font-size: 12.5px; }
+  .row {
     display: grid; grid-template-columns: 8px 1fr auto auto; align-items: center; gap: 10px;
-    padding: 10px 0; border-bottom: 1px solid var(--line-soft); font-size: 12.5px;
+    width: 100%; padding: 10px 0; text-align: left; font: inherit; color: inherit;
   }
+  button.row { border: 0; background: none; cursor: pointer; border-radius: var(--radius-s); transition: background-color .15s; }
+  button.row:hover { background: var(--surface); }
+  .segments { list-style: none; margin: 0 0 10px 18px; padding: 0 0 0 10px; border-left: 2px solid var(--line); display: grid; gap: 6px; }
+  .segments li { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; color: var(--ink-2); }
+  .segments .range { color: var(--ink-3); }
+  .segments .length { color: var(--ink-soft); text-align: right; }
+  .segments .down .kind { color: var(--critical); }
+  .segments .unmonitored .kind { color: var(--ink-3); font-style: italic; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dot-neutral); }
   .dot.open { background: var(--critical); }
   .what { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

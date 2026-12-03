@@ -285,6 +285,10 @@ function fakeHistory(minutes) {
   return {
     now: now(), minutes, step: stepMinutes, names: { '{A1}': 'Principal', '{B2}': 'Secundaria' }, points,
     outages: [
+      { id: '{A1}', name: 'Principal', health: 'noinet', start: now() - 18 * 3600000, end: null, breaks: [
+        { start: now() - 17.5 * 3600000, end: now() - 17.5 * 3600000 + 20000, kind: 'back' },
+        { start: now() - 15 * 3600000, end: now() - 2 * 3600000, kind: 'unmonitored' },
+      ] },
       { id: '{B2}', name: 'Secundaria', health: 'noinet', start: now() - 40 * 60000, end: now() - 33 * 60000 },
       { id: '{B2}', name: 'Secundaria', health: 'nogw', start: now() - 5 * 3600000, end: now() - 5 * 3600000 + 95000 },
     ],
