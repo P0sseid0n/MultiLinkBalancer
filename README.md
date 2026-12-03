@@ -147,8 +147,13 @@ O app testa cada link a cada 3 s, mesmo com o proxy desligado, e diz **onde** es
   enquanto houver link fora, e o link mostra o diagnóstico ao ser expandido.
 - **Suspensão do PC**: ao entrar em suspensão ou hibernação, a placa de rede desliga antes do PC; ao acordar, ela volta
   antes da internet. Nada disso conta como queda: a queda aberta até 30 s antes de o PC dormir é descartada, a que já vinha
-  de antes termina ali (o tempo dormindo não conta) e, ao acordar, o link tem até 20 s para voltar sem aviso. Se ainda
-  estiver fora depois disso, a queda é registrada e avisada normalmente.
+  de antes para ali e, ao acordar, o link tem até 20 s para voltar sem aviso. Se ainda estiver fora depois disso, a queda
+  que já vinha continua (com o tempo dormindo como "sem monitorar"), ou uma nova é registrada e avisada normalmente.
+- **Uma queda, vários trechos**: se o link volta e cai de novo em até 30 s, é a mesma queda, com um trecho "voltou". Se o
+  app fecha (ou o PC desliga) com o link fora e ele continua fora na abertura seguinte, a queda também continua, com o
+  tempo em que o app não estava aberto como "sem monitorar" (até 48 h; depois disso é uma queda nova). Se ele está no ar
+  na abertura, a queda termina com esse trecho: voltou em algum momento dele. A duração mostrada é só o tempo visto fora,
+  e clicar na queda mostra os trechos.
 - **Ativar/Desativar**: interruptor à esquerda de cada link, faz o mesmo que o Painel de Controle (pede confirmação do Windows/UAC).
 - **Tirar link caído do roteamento do Windows** (opcional, requer administrador): quando um link cai, ele sai
   do roteamento do sistema inteiro (métrica 9000) e volta sozinho quando a internet dele retorna. Ao fechar o

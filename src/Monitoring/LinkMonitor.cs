@@ -42,6 +42,9 @@ namespace MultiLink.Monitoring
             }
         }
 
+        // Fora da suspensão e da espera ao acordar: o estado do link é uma medida de verdade.
+        public bool Settled(Link link) { return !asleep && !waking.ContainsKey(link); }
+
         public void Evaluate(List<Link> links, bool qualityAware)
         {
             foreach (var link in links)

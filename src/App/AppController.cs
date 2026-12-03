@@ -235,6 +235,7 @@ namespace MultiLink.App
             Links.UpdateAutoWeights();
             History.Flush();
             Monitor.Evaluate(links, Balancer.QualityAware);
+            foreach (var link in links) if (Monitor.Settled(link)) History.Observe(link);
             RouteFailover.Apply(links);
             Downloads.UpdateRates(seconds);
             MemoryTrim.Tick();
