@@ -1,6 +1,6 @@
 <script>
   // Ajustes, em seções: ao ligar, distribuição, quedas, avisos, atualizações (ou desenvolvimento) e sistema.
-  import { app, run, fire, ask } from '../../state/app.svelte.js';
+  import { app, run, fire, ask, toast } from '../../state/app.svelte.js';
   import Toggle from '../../components/Toggle.svelte';
   import { since, clock } from '../../lib/format.js';
 
@@ -33,6 +33,36 @@
   function savePort() {
     editingPort = false;
     if (port !== appState.proxy.port) setSetting('port', port);
+  }
+
+  // destinos fixos num link: guardados separados por vírgula, editados um por linha
+  const toLines = (text) => (text || '').split(/[\s,;]+/).filter(Boolean).join('\n');
+  let pinned = $state('');
+  let editingPinned = false;
+  $effect(() => { if (!editingPinned) pinned = toLines(appState.settings.pinned); });
+  function savePinned() {
+    editingPinned = false;
+    if (toLines(pinned) !== toLines(appState.settings.pinned)) setSetting('pinned', pinned);
+  }
+
+  // painel externo de avisos: edição local enquanto o campo tem foco
+  let panelUrl = $state('');
+  let editingPanelUrl = false;
+  let testingPanel = $state(false);
+  let savingPanelUrl = Promise.resolve();
+  $effect(() => { if (!editingPanelUrl) panelUrl = appState.settings.panelUrl; });
+  function savePanelUrl() {
+    editingPanelUrl = false;
+    if (panelUrl.trim() !== appState.settings.panelUrl)
+      savingPanelUrl = run('settings.set', { key: 'panelUrl', value: panelUrl.trim() }).catch(() => {});
+  }
+  async function testPanel() {
+    testingPanel = true;
+    try {
+      await savingPanelUrl; // o clique tira o foco do campo: testa já com o endereço novo
+      await run('panel.test');
+      toast('O painel recebeu o aviso de teste.');
+    } catch {} finally { testingPanel = false; }
   }
 
   const setSetting = (key, value) => fire('settings.set', { key, value });
@@ -158,6 +188,15 @@
       <Toggle checked={appState.settings.affinity} onchange={(value) => setSetting('affinity', value)}
         label="Manter cada site no mesmo link"
         description="Use se algum site (banco, login) desconectar ao trocar de IP. Com isso ligado, downloads de um mesmo site não somam os links." />
+      <Toggle checked={appState.settings.browserSession} onchange={(value) => setSetting('browserSession', value)}
+        label="Um link por sessão de navegação"
+        description="Enquanto o navegador está abrindo páginas, tudo o que ele abre sai pelo mesmo link, e os sites veem um IP só. Sem isso, cadastros e logins podem pedir para desligar VPN ou proxy. O navegador volta a usar outro link depois de 2 minutos parado ou numa pausa depois de 10 minutos. Os outros programas continuam somando os links." />
+      <div class="field pinned">
+        <label for="pinned">Sempre no mesmo link</label>
+        <textarea id="pinned" rows="4" spellcheck="false" bind:value={pinned}
+          onfocus={() => (editingPinned = true)} onblur={savePinned}></textarea>
+        <span class="help">Esses destinos saem todos juntos por um link só; o resto continua somando os links. Um por linha: domínio (vale com os subdomínios), IP ou faixa como 17.0.0.0/8. Já vem com a Apple, porque o envio do iCloud trava quando sai por links diferentes.</span>
+      </div>
     </div>
     <fieldset class="modes group">
       <legend class="label">IPv6</legend>
@@ -223,6 +262,19 @@
       description="Notificação do Windows, mesmo com o painel fechado. Também avisa quando um download acelerado termina." />
     <Toggle checked={appState.settings.notifySound} onchange={(value) => setSetting('notifySound', value)} disabled={!appState.settings.notify}
       label="Tocar som quando um link cair" />
+    <div class="group">
+      <Toggle checked={appState.settings.panelNotify} onchange={(value) => setSetting('panelNotify', value)}
+        label="Enviar quedas e voltas para o painel"
+        description="Manda o aviso de link fora do ar e de volta também para o painel externo (o celular), por um POST com o título e o texto. Queda chega como erro, vibrando e acendendo a tela." />
+      {#if appState.settings.panelNotify}
+        <div class="field panel">
+          <label for="panel-url">Endereço do painel</label>
+          <input id="panel-url" type="url" spellcheck="false" bind:value={panelUrl}
+            onfocus={() => (editingPanelUrl = true)} onblur={savePanelUrl} />
+          <button class="btn" onclick={testPanel} disabled={testingPanel}>{testingPanel ? 'Enviando…' : 'Enviar teste'}</button>
+        </div>
+      {/if}
+    </div>
     <Toggle checked={appState.settings.hotkeys} onchange={(value) => setSetting('hotkeys', value)}
       label="Atalhos de teclado"
       description="Ctrl+Alt+M liga e desliga o MultiLink. Ctrl+Alt+N abre e fecha este painel. Funcionam de qualquer programa." />
@@ -300,6 +352,11 @@
   .field { display: grid; gap: 8px; justify-items: start; }
   .field > label { font-weight: 500; }
   .field input { width: 120px; }
+  .pinned { justify-items: stretch; }
+  .field.panel input { width: 100%; font: 12.5px/1.5 'Cascadia Mono', ui-monospace, monospace; }
+  .field.panel { justify-items: stretch; }
+  .field.panel button { justify-self: start; }
+  .pinned textarea { width: 100%; resize: vertical; height: auto; padding: 8px 10px; font: 12.5px/1.5 'Cascadia Mono', ui-monospace, monospace; }
   .help { color: var(--ink-3); font-size: 12.5px; }
   .row { display: flex; flex-wrap: wrap; gap: 8px; }
 

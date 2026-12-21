@@ -33,6 +33,7 @@ namespace MultiLink.App
         internal readonly UsageHistory History = UsageHistory.Load();
         internal readonly DownloadManager Downloads;
         internal readonly PortUsageMonitor Ports;
+        internal readonly PanelNotifier Panel;
         // o "Desativar" do Gerenciador de Tarefas é lido a cada vez: pode mudar com o app aberto
         internal bool StartupEnabled { get { return startupRegistered && !StartupRegistration.DisabledInTaskManager; } }
         bool startupRegistered;
@@ -66,6 +67,7 @@ namespace MultiLink.App
             RouteFailover = new RouteFailover(Settings, Log);
             Downloads = new DownloadManager(Log);
             Ports = new PortUsageMonitor(Log);
+            Panel = new PanelNotifier(Log);
             StartupTimeline.Mark("serviços");
             Monitor.HealthChanged += OnHealthChanged;
             Microsoft.Win32.SystemEvents.PowerModeChanged += OnPowerModeChanged;
@@ -125,6 +127,9 @@ namespace MultiLink.App
 
             Balancer.Mode = (BalanceMode)Math.Max(0, Math.Min(3, Settings.BalanceMode));
             Balancer.Affinity = Settings.Affinity;
+            Balancer.BrowserSessions = Settings.BrowserSessions;
+            List<string> invalidPinned;
+            Balancer.Pinned = PinnedDestinations.Parse(PinnedDestinations.Split(Settings.PinnedDestinations), out invalidPinned);
             Balancer.QualityAware = Settings.QualityAware;
             Balancer.UseAutoWeights = Settings.AutoWeights;
             Balancer.Ipv6 = (Ipv6Mode)Math.Max(0, Math.Min(2, Settings.Ipv6Mode));
@@ -423,6 +428,12 @@ namespace MultiLink.App
             if (Settings.Notify) host.Notify(title, message, alert);
         }
 
+        // queda e volta de link também vão para o painel externo, se ligado em Ajustes (independe do balão do Windows)
+        void NotifyPanel(string title, string message, bool alert)
+        {
+            if (Settings.PanelNotify) Panel.Send(Settings.PanelNotifyUrl, title, message, alert ? "error" : "ok", alert);
+        }
+
         void OnHealthChanged(Link link, string previous, string current)
         {
             bool wentDown = previous == LinkHealth.Ok, cameBack = current == LinkHealth.Ok;
@@ -439,7 +450,9 @@ namespace MultiLink.App
             var message = link.Name + ": " + LinkHealth.Describe(health) + "." +
                           (healthy.Count > 0 ? " Tráfego seguindo por " + string.Join(", ", healthy) + "." : " Nenhum outro link disponível.");
             Log.Add(message, ActivityLog.LinkDown);
-            if (link.Enabled) NotifyIfEnabled("Link fora do ar: " + link.Name, message, true);
+            if (!link.Enabled) return;
+            NotifyIfEnabled("Link fora do ar: " + link.Name, message, true);
+            NotifyPanel("Link fora do ar: " + link.Name, message, true);
         }
 
         void OnLinkBack(Link link, string previous)
@@ -448,7 +461,9 @@ namespace MultiLink.App
             var downtime = DateTime.Now - link.DownSince;
             var message = string.Format("{0} voltou a funcionar depois de {1}.", link.Name, FormatDuration(downtime));
             Log.Add(message, ActivityLog.LinkUp);
-            if (link.Enabled && previous != LinkHealth.Disabled) NotifyIfEnabled("Link de volta: " + link.Name, message, false);
+            if (!link.Enabled || previous == LinkHealth.Disabled) return;
+            NotifyIfEnabled("Link de volta: " + link.Name, message, false);
+            NotifyPanel("Link de volta: " + link.Name, message, false);
         }
 
         // ------------------------------------------------------------ atualização

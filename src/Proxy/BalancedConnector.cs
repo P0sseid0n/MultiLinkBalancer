@@ -39,7 +39,8 @@ namespace MultiLink.Proxy
 
         // Devolve null se nenhum link conseguiu conectar (o motivo vai para o registro de eventos).
         // lanClient: o aparelho da rede que fez o pedido; null se foi um programa deste PC (ver LanClientGuard).
-        public async Task<OutboundConnection> Connect(string host, int port, IPAddress lanClient)
+        // session: sessão de navegação (BrowserSession), ou null.
+        public async Task<OutboundConnection> Connect(string host, int port, IPAddress lanClient, string session = null)
         {
             IPAddress[] resolved = DirectDestination.ForName(host);
             try
@@ -76,7 +77,7 @@ namespace MultiLink.Proxy
             if (useIpv6) tried.AddRange(balancer.Snapshot().Where(link => !link.Ipv6.Works));
             for (int attempt = 0; attempt < maxAttempts; attempt++)
             {
-                var link = pinned ?? balancer.Pick(host, tried);
+                var link = pinned ?? balancer.Pick(host, tried, session);
                 if (link == null)
                 {
                     if (useIpv6 && attempt == 0 && Interlocked.Exchange(ref warnedNoIpv6, 1) == 0)
@@ -89,6 +90,7 @@ namespace MultiLink.Proxy
                 {
                     var socket = await ConnectStaggered(link, targets, port, useIpv6, local != null ? LocalConnectTimeoutMs : ConnectTimeoutMs);
                     Interlocked.Increment(ref link.Traffic.TotalConnections);
+                    if (session != null && pinned == null) balancer.RememberSessionAddress(session, RemoteAddress(socket));
                     if (useIpv6) link.Ipv6.ConnectSucceeded();
                     return new OutboundConnection { Socket = socket, Link = link };
                 }
@@ -179,6 +181,12 @@ namespace MultiLink.Proxy
         static void CloseWhenDone(Task<Socket> attempt)
         {
             attempt.ContinueWith(task => { if (task.Status == TaskStatus.RanToCompletion) task.Result.CloseQuietly(); else { var ignored = task.Exception; } });
+        }
+
+        static IPAddress RemoteAddress(Socket socket)
+        {
+            try { return ((IPEndPoint)socket.RemoteEndPoint).Address; }
+            catch { return null; }
         }
 
         // Logo que a captura liga, o DNS do Windows passa a sair pelo adaptador virtual e as primeiras

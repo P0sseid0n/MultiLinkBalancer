@@ -14,7 +14,7 @@ export function createMock(deliver) {
     admin: false,
     installed: false,
     proxy: { running: true, transition: null, port: 1080, lan: false, system: true, systemApplied: true },
-    settings: { mode: 0, affinity: false, quality: true, autoWeights: true, ipv6: 0, ipv6Allowed: false, autoUpdate: true, autoRoute: false, startup: false, notify: true, notifySound: true, hotkeys: true },
+    settings: { mode: 0, affinity: false, browserSession: true, pinned: 'icloud.com,icloud-content.com,apple.com,apple-cloudkit.com,cdn-apple.com,mzstatic.com,17.0.0.0/8', quality: true, autoWeights: true, ipv6: 0, ipv6Allowed: false, autoUpdate: true, autoRoute: false, startup: false, notify: true, notifySound: true, panelNotify: false, panelUrl: 'http://127.0.0.1:8765/api/notify', hotkeys: true },
     capture: { on: false, active: false, starting: false, error: null, ipv6: true },
     measuring: false,
     measurePausedUntil: null,
@@ -209,6 +209,7 @@ export function createMock(deliver) {
     'download.reveal': () => {},
     'download.clear': () => { state.download = null; },
     'history.get': ({ minutes }) => fakeHistory(minutes),
+    'panel.test': async () => { await sleep(400); },
     'update.check': async () => {
       state.update.state = 'checking';
       await sleep(800);

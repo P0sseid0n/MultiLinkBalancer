@@ -26,11 +26,23 @@ namespace MultiLink.Links
 
         public BalanceMode Mode = BalanceMode.WeightedRoundRobin;
         public bool Affinity;              // mantém cada site no mesmo link
+        public PinnedDestinations Pinned = PinnedDestinations.None; // destinos que saem todos juntos por um link, mesmo sem a afinidade
+        const string PinnedKey = "\u0001destinos fixos"; // não colide com nenhum nome de host
         public bool QualityAware = true;   // perda de pacotes reduz o peso; perda e jitter pesam no modo "menor latência"
         public bool UseAutoWeights = true; // peso pela vazão observada (AutoWeights) em vez do peso manual
         public Ipv6Mode Ipv6 = Ipv6Mode.Auto;
 
         struct AffinityEntry { public Link Link; public DateTime Expires; }
+
+        // sessão de navegação (Proxy.BrowserSession): um link por navegador enquanto ele está abrindo conexões
+        public bool BrowserSessions = true;
+        static readonly TimeSpan SessionIdle = TimeSpan.FromMinutes(2);
+        static readonly TimeSpan SessionMax = TimeSpan.FromMinutes(10);
+        static readonly TimeSpan SessionQuiet = TimeSpan.FromSeconds(15);
+        readonly Dictionary<string, SessionEntry> sessions = new Dictionary<string, SessionEntry>();
+        readonly Dictionary<IPAddress, SessionAddress> sessionAddresses = new Dictionary<IPAddress, SessionAddress>();
+        class SessionEntry { public Link Link; public DateTime Started, LastUse; }
+        struct SessionAddress { public string Session; public DateTime Expires; }
 
         public List<Link> Snapshot()
         {
@@ -43,32 +55,102 @@ namespace MultiLink.Links
         }
 
         // host: destino da conexão (para a afinidade). exclude: links que já falharam ou não servem.
-        public Link Pick(string host, ICollection<Link> exclude)
+        // session: sessão de navegação (Proxy.BrowserSession), ou null se a conexão não veio de um navegador.
+        public Link Pick(string host, ICollection<Link> exclude, string session = null)
         {
             lock (sync)
             {
                 var candidates = Candidates(exclude);
                 if (candidates.Count == 0) return null;
+                var now = DateTime.UtcNow;
+                bool singleLinkMode = Mode == BalanceMode.Failover || Mode == BalanceMode.LowestLatency;
 
-                string affinityKey = Affinity ? AffinityKey(host) : null;
-                if (affinityKey != null && exclude.Count == 0)
+                // todos os destinos fixos dividem uma chave: login e envio do iCloud, em hosts diferentes, saem pelo mesmo IP
+                bool pinned = Pinned.Matches(host);
+                string affinityKey = pinned ? PinnedKey : Affinity ? AffinityKey(host) : null;
+
+                // sessão de navegação: tudo o que o navegador abre sai pelo link da sessão (os destinos fixos têm o link deles).
+                // Nos modos de um link só, isso já acontece naturalmente.
+                string sessionKey = session != null && BrowserSessions && !pinned && !singleLinkMode ? session : null;
+                if (sessionKey != null && exclude.Count == 0)
                 {
-                    AffinityEntry entry;
-                    if (affinity.TryGetValue(affinityKey, out entry) && entry.Expires > DateTime.UtcNow && candidates.Contains(entry.Link))
+                    var current = LiveSession(sessionKey, now);
+                    if (current != null && candidates.Contains(current.Link))
                     {
-                        Remember(affinityKey, entry.Link);
-                        return entry.Link;
+                        current.LastUse = now;
+                        if (affinityKey != null) Remember(affinityKey, current.Link);
+                        return current.Link;
                     }
                 }
 
-                var chosen = Choose(candidates);
-                // nos modos de um link só, a afinidade já acontece naturalmente
-                if (affinityKey != null && Mode != BalanceMode.Failover && Mode != BalanceMode.LowestLatency)
+                Link chosen = null;
+                if (affinityKey != null && exclude.Count == 0)
                 {
-                    if (affinity.Count > AffinityCleanupThreshold) ForgetExpired();
-                    Remember(affinityKey, chosen);
+                    AffinityEntry entry;
+                    if (affinity.TryGetValue(affinityKey, out entry) && entry.Expires > now && candidates.Contains(entry.Link))
+                    {
+                        Remember(affinityKey, entry.Link);
+                        chosen = entry.Link;
+                    }
                 }
+                if (chosen == null)
+                {
+                    chosen = Choose(candidates);
+                    if (affinityKey != null && !singleLinkMode)
+                    {
+                        if (affinity.Count > AffinityCleanupThreshold) ForgetExpired();
+                        Remember(affinityKey, chosen);
+                    }
+                }
+                // começa a sessão (no link que o site já tinha, se a afinidade guardou) ou a muda de link: o dela caiu ou falhou
+                if (sessionKey != null) StartOrMoveSession(sessionKey, chosen, now);
                 return chosen;
+            }
+        }
+
+        // Sessão ainda valendo: termina depois de SessionIdle sem conexões novas do navegador. Depois de SessionMax, termina
+        // na primeira pausa de SessionQuiet, para o navegador não ficar num link só o tempo todo sem interromper um login.
+        SessionEntry LiveSession(string key, DateTime now)
+        {
+            SessionEntry entry;
+            if (!sessions.TryGetValue(key, out entry)) return null;
+            bool idle = now - entry.LastUse > SessionIdle;
+            bool rotate = now - entry.Started > SessionMax && now - entry.LastUse > SessionQuiet;
+            if (!idle && !rotate) return entry;
+            sessions.Remove(key);
+            return null;
+        }
+
+        void StartOrMoveSession(string key, Link link, DateTime now)
+        {
+            var entry = LiveSession(key, now);
+            if (entry == null) sessions[key] = new SessionEntry { Link = link, Started = now, LastUse = now };
+            else { entry.Link = link; entry.LastUse = now; }
+        }
+
+        // Endereço por onde a sessão conectou: o UDP da captura (QUIC do navegador) para o mesmo destino segue a sessão,
+        // porque nele não dá para saber o processo.
+        public void RememberSessionAddress(string session, IPAddress address)
+        {
+            if (session == null || address == null) return;
+            lock (sync)
+            {
+                var now = DateTime.UtcNow;
+                if (sessionAddresses.Count > AffinityCleanupThreshold)
+                    foreach (var key in sessionAddresses.Where(pair => pair.Value.Expires < now).Select(pair => pair.Key).ToList())
+                        sessionAddresses.Remove(key);
+                sessionAddresses[address] = new SessionAddress { Session = session, Expires = now + SessionIdle };
+            }
+        }
+
+        // A sessão que conectou a esse endereço há pouco, ou null.
+        public string SessionOf(IPAddress address)
+        {
+            if (address == null || !BrowserSessions) return null;
+            lock (sync)
+            {
+                SessionAddress entry;
+                return sessionAddresses.TryGetValue(address, out entry) && entry.Expires > DateTime.UtcNow ? entry.Session : null;
             }
         }
 

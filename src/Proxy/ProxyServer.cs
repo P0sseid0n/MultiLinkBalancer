@@ -113,7 +113,8 @@ namespace MultiLink.Proxy
                 if (request.IsUdpAssociate) { await new UdpAssociation(balancer, udpPorts, udpBursts, udpOversize, request.FromCapture ? localCapture : null, lanGuard, client, clientSocket).Run(); return; }
 
                 if (request.FromCapture && localCapture.RefuseTcp(request.Host, request.Port)) { await request.ReplyFailure(); return; }
-                var outbound = await connector.Connect(request.Host, request.Port, lanClient ? clientAddress : null);
+                string session = lanClient ? null : SessionOf(request, clientSocket);
+                var outbound = await connector.Connect(request.Host, request.Port, lanClient ? clientAddress : null, session);
                 if (outbound == null) { await request.ReplyFailure(); return; }
                 remoteSocket = outbound.Socket;
                 openSockets[remoteSocket] = 0;
@@ -126,6 +127,17 @@ namespace MultiLink.Proxy
                 Close(clientSocket);
                 limits.Release(clientAddress, lanClient);
             }
+        }
+
+        // Sessão de navegação (BrowserSession): de qual navegador deste PC veio a conexão. Na captura, se o processo não
+        // aparece, vale a sessão que conectou ao mesmo endereço há pouco.
+        string SessionOf(ProxyRequest request, Socket clientSocket)
+        {
+            if (!balancer.BrowserSessions) return null;
+            if (!request.FromCapture) return BrowserSession.ForProxyClient(clientSocket);
+            IPAddress destination;
+            return BrowserSession.ForCapture(request.Host, request.Port)
+                ?? (IPAddress.TryParse(request.Host, out destination) ? balancer.SessionOf(destination) : null);
         }
 
         static async Task<ProxyRequest> ReadRequest(NetworkStream client)

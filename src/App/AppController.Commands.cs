@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Threading.Tasks;
 using MultiLink.Links;
 using MultiLink.Platform;
@@ -45,6 +46,8 @@ namespace MultiLink.App
                 case "history.get":
                     int minutes = args.ContainsKey("minutes") ? Convert.ToInt32(args["minutes"]) : 60;
                     return History.Get(Math.Max(10, Math.Min(1440, minutes)), Links.All());
+
+                case "panel.test": await Panel.Test(Settings.PanelNotifyUrl); return null;
 
                 case "update.check": await CheckUpdate(); return null;
                 case "update.install":
@@ -93,6 +96,19 @@ namespace MultiLink.App
                     Settings.BalanceMode = (int)Balancer.Mode;
                     break;
                 case "affinity": Settings.Affinity = Balancer.Affinity = Convert.ToBoolean(value); break;
+                case "browserSession": Settings.BrowserSessions = Balancer.BrowserSessions = Convert.ToBoolean(value); break;
+                case "pinned":
+                {
+                    List<string> invalid;
+                    var pinned = PinnedDestinations.Parse(PinnedDestinations.Split(Convert.ToString(value)), out invalid);
+                    if (invalid.Count > 0)
+                        throw new Exception("Não reconheci " + string.Join(", ", invalid) + ". Use um domínio (icloud.com), um IP ou uma faixa (17.0.0.0/8).");
+                    Balancer.Pinned = pinned;
+                    Settings.PinnedDestinations = string.Join(",", PinnedDestinations.Split(Convert.ToString(value)).Select(entry => entry.Trim()));
+                    Log.Add(pinned.Count == 0 ? "Destinos fixos num link: lista vazia, tudo é balanceado."
+                                              : "Destinos fixos num link: " + pinned.Count + " na lista.");
+                    break;
+                }
                 case "quality": Settings.QualityAware = Balancer.QualityAware = Convert.ToBoolean(value); break;
                 case "autoWeights": Settings.AutoWeights = Balancer.UseAutoWeights = Convert.ToBoolean(value); break;
                 case "ipv6":
@@ -118,6 +134,15 @@ namespace MultiLink.App
                 case "startup": await SetStartup(Convert.ToBoolean(value)); break;
                 case "notify": Settings.Notify = Convert.ToBoolean(value); break;
                 case "notifySound": Settings.NotifySound = Convert.ToBoolean(value); break;
+                case "panelNotify": Settings.PanelNotify = Convert.ToBoolean(value); break;
+                case "panelUrl":
+                {
+                    var url = (Convert.ToString(value) ?? "").Trim();
+                    if (url.Length == 0) url = PanelNotifier.DefaultUrl;
+                    if (!PanelNotifier.IsValidUrl(url)) throw new Exception("Use um endereço http:// ou https://, como " + PanelNotifier.DefaultUrl + ".");
+                    Settings.PanelNotifyUrl = url;
+                    break;
+                }
                 case "autoUpdate": Settings.AutoUpdate = Convert.ToBoolean(value); break;
                 case "hotkeys":
                     Settings.Hotkeys = Convert.ToBoolean(value);

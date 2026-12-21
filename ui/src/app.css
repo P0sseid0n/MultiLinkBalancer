@@ -150,16 +150,16 @@ p, .help, .desc, .mode-description { text-wrap: pretty; }
 
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
-input[type="text"], input[type="url"], input[type="number"], select {
+input[type="text"], input[type="url"], input[type="number"], select, textarea {
   height: 36px; padding: 0 10px;
   border: 1px solid var(--surface-3); border-radius: var(--radius-s);
   background: var(--band); color: var(--ink);
   transition: border-color .18s;
 }
-input:hover:not(:disabled):not(:focus), select:hover:not(:disabled) { border-color: var(--hover-line); }
+input:hover:not(:disabled):not(:focus), select:hover:not(:disabled), textarea:hover:not(:focus) { border-color: var(--hover-line); }
 input:disabled { opacity: .6; }
 input::placeholder { color: var(--ink-4); }
-input:focus-visible, select:focus-visible { outline-offset: 0; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offset: 0; }
 
 .panel {
   background: var(--band);

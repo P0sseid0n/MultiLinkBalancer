@@ -197,7 +197,8 @@ namespace MultiLink.Proxy
                 chosen = ipv6 ? null : links.FirstOrDefault(link => link.Present && link.OnLocalNetwork(target.Address)); // rede local: só esse link alcança
                 if (chosen != null && localCapture != null) localCapture.ArrivedUdp(target, chosen);
                 if (chosen == null && !ipv6) chosen = DirectDestination.RouteLink(target.Address, links);
-                if (chosen == null) chosen = balancer.Pick(target.Address.ToString(), exclude);
+                // o QUIC do navegador capturado segue a sessão de navegação que conectou ao mesmo endereço (ver BrowserSession)
+                if (chosen == null) chosen = balancer.Pick(target.Address.ToString(), exclude, fromThisPc ? balancer.SessionOf(target.Address) : null);
                 if (chosen == null) return null;
             }
 

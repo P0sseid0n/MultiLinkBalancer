@@ -1,4 +1,6 @@
-// Ícone da bandeja: abre o painel com um clique, mostra o estado (verde, vermelho ou cinza quando desligado, com a
+// Ícone da bandeja: abre o painel com um clique, mostra o estado (verde; com um link caído, pedindo atenção ou
+// desativado, só uma linha muda: vermelha e cortada, âmbar com uma falha ou apagada; todo vermelho e com as linhas
+// cortadas sem nenhum link funcionando; cinza quando desligado; com a
 // velocidade ou os links fora do ar na dica) e tem um menu com os comandos mais usados. Ligando ou desligando, os três
 // links acendem um de cada vez (verdes ao ligar, cinza-claro ao desligar) até a transição terminar.
 using System;
@@ -23,11 +25,13 @@ namespace MultiLink.Ui
 
         readonly AppController app;
         readonly NotifyIcon notifyIcon;
-        readonly Icon normalIcon, alertIcon, offIcon;
+        readonly Icon alertIcon, offIcon;
+        readonly Icon[] onIcons; // ligado, por bits: 1 algum caído, 2 algum desativado, 4 algum pedindo atenção
         readonly Icon[] startingFrames, stoppingFrames;
         readonly System.Windows.Forms.Timer animation = new System.Windows.Forms.Timer { Interval = FrameMs };
         readonly Action showPanel, exit;
         Look look;
+        int onVariant; // índice em onIcons
         Icon[] frames; // os quadros que estão passando agora, ou null
         int frame;
 
@@ -36,8 +40,12 @@ namespace MultiLink.Ui
             this.app = app;
             this.showPanel = showPanel;
             this.exit = exit;
-            normalIcon = MakeIcon(AppIcon.On);
-            alertIcon = MakeIcon(AppIcon.Alert);
+            onIcons = new Icon[8];
+            for (int i = 0; i < onIcons.Length; i++)
+                using (var bitmap = AppIcon.RenderPartial(SystemInformation.SmallIconSize.Width, (i & 1) != 0, (i & 2) != 0, (i & 4) != 0))
+                    onIcons[i] = Icon.FromHandle(bitmap.GetHicon());
+            using (var bitmap = AppIcon.RenderAllDown(SystemInformation.SmallIconSize.Width))
+                alertIcon = Icon.FromHandle(bitmap.GetHicon());
             offIcon = MakeIcon(AppIcon.Off, true);
             startingFrames = BusyFrames(AppIcon.On);
             stoppingFrames = BusyFrames(AppIcon.Stopping);
@@ -53,7 +61,7 @@ namespace MultiLink.Ui
             if (app.Transition != null) Animate(app.Transition); // a partida liga o proxy antes de o ícone existir
         }
 
-        public Icon CurrentIcon { get { return look == Look.Alert ? alertIcon : look == Look.Off ? offIcon : normalIcon; } }
+        public Icon CurrentIcon { get { return look == Look.Alert ? alertIcon : look == Look.Off ? offIcon : onIcons[onVariant]; } }
 
         public void ShowBalloon(int timeoutMs, string title, string text, ToolTipIcon icon)
         {
@@ -61,23 +69,29 @@ namespace MultiLink.Ui
         }
 
         // Atualiza ícone e dica. Devolve true se o ícone parado (o da janela) mudou.
-        public bool UpdateStatus(List<string> downLinks, double downRate, double upRate)
+        public bool UpdateStatus(LinkSummary links, double downRate, double upRate)
         {
             var transition = app.Transition;
             // desligado vale mais que o alerta: com o MultiLink parado, um link fora do ar não muda nada
             bool running = app.Proxy.Running;
+            // todo vermelho só sem nenhum link funcionando (sem links na lista, como na partida, não é alerta)
+            bool noneWorking = links.Working == 0 && (links.Down.Count > 0 || links.Off.Count > 0);
             var tooltip = transition == AppController.Starting ? "MultiLink: ligando…"
                         : transition == AppController.Stopping ? "MultiLink: desligando…"
                         : !running ? "MultiLink: desligado"
-                        : downLinks.Count > 0 ? "MultiLink: fora do ar " + string.Join(", ", downLinks)
+                        : noneWorking ? "MultiLink: nenhum link no ar" + (links.Down.Count > 0 ? " (" + string.Join(", ", links.Down) + ")" : "")
+                        : links.Down.Count > 0 ? "MultiLink: fora do ar " + string.Join(", ", links.Down)
+                        : links.Attention.Count > 0 ? "MultiLink: atenção em " + string.Join(", ", links.Attention)
                         : "MultiLink: ↓ " + Mbps(downRate) + "  ↑ " + Mbps(upRate);
             notifyIcon.Text = tooltip.Length > MaxTooltipLength ? tooltip.Substring(0, MaxTooltipLength) : tooltip;
             if (transition != null) { Animate(transition); return false; }
 
             bool wasAnimating = StopAnimation();
-            var next = !running ? Look.Off : downLinks.Count > 0 ? Look.Alert : Look.On;
-            bool changed = next != look;
+            var next = !running ? Look.Off : noneWorking ? Look.Alert : Look.On;
+            int variant = (links.Down.Count > 0 ? 1 : 0) | (links.Off.Count > 0 ? 2 : 0) | (links.Attention.Count > 0 ? 4 : 0);
+            bool changed = next != look || (next == Look.On && variant != onVariant);
             look = next;
+            onVariant = variant;
             if (changed || wasAnimating) notifyIcon.Icon = CurrentIcon;
             return changed;
         }

@@ -61,10 +61,24 @@ namespace MultiLink.App
             return balancer.Snapshot().Where(link => link.Present).SelectMany(link => new[] { link.InterfaceIndex, link.InterfaceIndexV6 });
         }
 
-        // Links que o usuário usa e estão fora do ar (sem contar os desativados por ele).
-        public List<string> DownLinkNames()
+        // Estado dos links para o ícone da bandeja. Desativado é o que você tirou: do balanceamento, ou o adaptador
+        // no Windows (pelo app ou não). Caído é o que saiu do ar sem você pedir. Conectando conta como funcionando.
+        // Atenção: funcionando, mas perdendo pacotes (o mesmo "instável" do registro de eventos) ou fora do roteamento
+        // do Windows (retirado ao cair, ou a métrica não voltou depois).
+        public LinkSummary Summary()
         {
-            return balancer.Snapshot().Where(link => link.Enabled && LinkHealth.IsDown(link.Health) && !link.UserDisabled).Select(link => link.Name).ToList();
+            var summary = new LinkSummary();
+            foreach (var link in balancer.Snapshot())
+            {
+                if (!link.Enabled || link.UserDisabled || link.Health == LinkHealth.Disabled) summary.Off.Add(link.Name);
+                else if (LinkHealth.IsDown(link.Health)) summary.Down.Add(link.Name);
+                else
+                {
+                    summary.Working++;
+                    if (link.Quality.ReportedUnstable || link.MetricRaised) summary.Attention.Add(link.Name);
+                }
+            }
+            return summary;
         }
 
         // Links em condições de baixar agora.
@@ -356,5 +370,13 @@ namespace MultiLink.App
             log.Add(error, ActivityLog.Error);
             throw new Exception(error);
         }
+    }
+
+    public class LinkSummary
+    {
+        public readonly List<string> Down = new List<string>(); // caídos, pelo nome
+        public readonly List<string> Off = new List<string>();  // desativados por você
+        public readonly List<string> Attention = new List<string>(); // funcionando, mas instáveis ou fora do roteamento
+        public int Working;                                     // no ar ou conectando
     }
 }

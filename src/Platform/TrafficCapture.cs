@@ -28,7 +28,7 @@ namespace MultiLink.Platform
         // Sem GUID pedido, o Wintun sorteia um a cada criação e o Windows vê uma rede nova a cada vez
         // (perfis "MultiLink 2", "MultiLink 3"...). Fixo, o adaptador volta sempre com o mesmo perfil.
         const string AdapterGuid = "{4AF01592-B47E-47EA-94E3-D17BFBE4B92E}";
-        const string TunAddress = "198.18.0.1";      // faixa reservada para testes (RFC 2544): não colide com redes reais
+        public const string TunAddress = "198.18.0.1"; // faixa reservada para testes (RFC 2544): não colide com redes reais
         const string TunAddressV6 = "fd4d:4c42::1";  // ULA (rede privada IPv6, RFC 4193)
         const string ExeName = "multilink-tun2socks.exe";
         // O adaptador virtual não manda nada para a rede (cada conexão sai de novo por um socket do link), então o

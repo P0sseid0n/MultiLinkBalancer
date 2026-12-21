@@ -64,6 +64,15 @@ namespace MultiLink.Storage
         // ------------------------------------------------------------ distribuição e quedas
         public int BalanceMode { get { return GetInt("mode", 0); } set { Set("mode", value); } }
         public bool Affinity { get { return GetBool("affinity", false); } set { Set("affinity", value); } }
+        public bool BrowserSessions { get { return GetBool("browserSession", true); } set { Set("browserSession", value); } } // ver Proxy.BrowserSession
+        // destinos fixos num link (Links.PinnedDestinations), separados por vírgula; sem a chave, vale a lista padrão.
+        // Apple: iCloud Drive, Fotos, CloudKit e login. 17.0.0.0/8 é toda da Apple (vale com a captura, que só vê o IP).
+        public const string DefaultPinnedDestinations = "icloud.com,icloud-content.com,apple.com,apple-cloudkit.com,cdn-apple.com,mzstatic.com,17.0.0.0/8";
+        public string PinnedDestinations
+        {
+            get { return Get("pinned", DefaultPinnedDestinations); }
+            set { Set("pinned", value); }
+        }
         public bool QualityAware { get { return GetBool("quality", true); } set { Set("quality", value); } }
         public bool AutoWeights { get { return GetBool("autoWeights", true); } set { Set("autoWeights", value); } }
         public int Ipv6Mode { get { return GetInt("ipv6", 0); } set { Set("ipv6", value); } } // ver Links.Ipv6Mode
@@ -73,6 +82,10 @@ namespace MultiLink.Storage
         // ------------------------------------------------------------ avisos, atalhos e atualizações
         public bool Notify { get { return GetBool("notify", true); } set { Set("notify", value); } }
         public bool NotifySound { get { return GetBool("notifySound", true); } set { Set("notifySound", value); } }
+        // avisos de queda e volta também num painel externo (App.PanelNotifier), por POST JSON
+        public bool PanelNotify { get { return GetBool("panelNotify", false); } set { Set("panelNotify", value); } }
+        public const string DefaultPanelNotifyUrl = "http://127.0.0.1:8765/api/notify";
+        public string PanelNotifyUrl { get { return Get("panelUrl", DefaultPanelNotifyUrl); } set { Set("panelUrl", value); } }
         public bool Hotkeys { get { return GetBool("hotkeys", true); } set { Set("hotkeys", value); } }
         public bool AutoUpdate { get { return GetBool("autoUpdate", true); } set { Set("autoUpdate", value); } }
         public string UpdateNotified { get { return Get("updateNotified", ""); } set { Set("updateNotified", value); } }

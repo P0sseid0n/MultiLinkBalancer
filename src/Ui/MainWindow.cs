@@ -101,7 +101,7 @@ namespace MultiLink.Ui
 
         void UpdateTray()
         {
-            if (tray.UpdateStatus(app.Links.DownLinkNames(), app.TotalDownRate(), app.TotalUpRate())) Icon = tray.CurrentIcon;
+            if (tray.UpdateStatus(app.Links.Summary(), app.TotalDownRate(), app.TotalUpRate())) Icon = tray.CurrentIcon;
         }
 
         // Ligando ou desligando, por qualquer caminho (painel, bandeja, atalho): a bandeja e o painel mudam na hora.

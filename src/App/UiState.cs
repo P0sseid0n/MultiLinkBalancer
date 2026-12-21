@@ -25,11 +25,12 @@ namespace MultiLink.App
                     { "running", app.Proxy.Running }, { "transition", app.Transition }, { "port", settings.Port }, { "lan", settings.AllowLan },
                     { "system", settings.UseSystemProxy }, { "systemApplied", settings.SystemProxyApplied } } },
                 { "settings", new Dictionary<string, object> {
-                    { "mode", (int)app.Balancer.Mode }, { "affinity", app.Balancer.Affinity }, { "quality", app.Balancer.QualityAware },
+                    { "mode", (int)app.Balancer.Mode }, { "affinity", app.Balancer.Affinity }, { "browserSession", app.Balancer.BrowserSessions }, { "pinned", settings.PinnedDestinations },{ "quality", app.Balancer.QualityAware },
                     { "autoWeights", app.Balancer.UseAutoWeights },
                     { "ipv6", (int)app.Balancer.Ipv6 }, { "ipv6Allowed", app.Balancer.Ipv6Allowed() },
                     { "autoRoute", app.RouteFailover.Enabled }, { "startup", app.StartupEnabled },
                     { "notify", settings.Notify }, { "notifySound", settings.NotifySound },
+                    { "panelNotify", settings.PanelNotify }, { "panelUrl", settings.PanelNotifyUrl },
                     { "hotkeys", settings.Hotkeys }, { "autoUpdate", settings.AutoUpdate } } },
                 { "capture", new Dictionary<string, object> {
                     { "on", settings.CaptureAllPrograms }, { "active", capture.Active }, { "starting", capture.Starting },
