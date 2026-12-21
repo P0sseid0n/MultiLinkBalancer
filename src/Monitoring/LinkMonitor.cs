@@ -22,6 +22,7 @@ namespace MultiLink.Monitoring
         readonly Dictionary<Link, DateTime> waking = new Dictionary<Link, DateTime>(); // link -> fim da espera (UTC)
 
         public event Action<Link, string, string> HealthChanged; // link, estado anterior, estado atual
+        public event Action<Link, int> BecameUnstable, BecameStable;  // link, % de perda
 
         public LinkMonitor(ActivityLog log) { this.log = log; }
 
@@ -127,11 +128,16 @@ namespace MultiLink.Monitoring
                 quality.ReportedUnstable = true;
                 log.Add(string.Format("[{0}] instável: {1}% dos pacotes se perdendo{2}", link.Name, loss,
                     qualityAware ? ". Menos conexões vão por ele até melhorar." : "."), ActivityLog.Error);
+                var handler = BecameUnstable;
+                if (handler != null) handler(link, loss);
             }
             else if (quality.ReportedUnstable && (loss < 0 ? !link.InternetUp : loss <= StableLossPct))
             {
                 quality.ReportedUnstable = false;
-                if (link.InternetUp) log.Add(string.Format("[{0}] estável de novo: {1}% de perda", link.Name, loss), ActivityLog.LinkUp);
+                if (!link.InternetUp) return; // saiu do ar: o aviso é o da queda
+                log.Add(string.Format("[{0}] estável de novo: {1}% de perda", link.Name, loss), ActivityLog.LinkUp);
+                var handler = BecameStable;
+                if (handler != null) handler(link, loss);
             }
         }
     }

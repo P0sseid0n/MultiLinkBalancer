@@ -264,8 +264,8 @@
       label="Tocar som quando um link cair" />
     <div class="group">
       <Toggle checked={appState.settings.panelNotify} onchange={(value) => setSetting('panelNotify', value)}
-        label="Enviar quedas e voltas para o painel"
-        description="Manda o aviso de link fora do ar e de volta também para o painel externo (o celular), por um POST com o título e o texto. Queda chega como erro, vibrando e acendendo a tela." />
+        label="Enviar avisos para o painel"
+        description="Manda para o painel externo (o celular), por um POST com o título e o texto: link fora do ar, de volta, instável e estável de novo, e download concluído ou com falha. Queda chega como erro, vibrando e acendendo a tela. Avisos que chegam juntos vão num só." />
       {#if appState.settings.panelNotify}
         <div class="field panel">
           <label for="panel-url">Endereço do painel</label>

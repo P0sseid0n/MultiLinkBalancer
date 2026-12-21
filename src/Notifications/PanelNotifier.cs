@@ -1,5 +1,5 @@
-// Envia avisos para um painel externo (POST JSON, como o /api/notify do painel do celular), além do balão do
-// Windows. Não espera a resposta e não trava quem chamou. Uma falha (painel fechado, URL errada) vai para o
+// Envia avisos para um painel externo (POST JSON, como o /api/notify do painel do celular). Quais avisos vão
+// para ele é decidido pela NotificationCenter. Não espera a resposta e não trava quem chamou. Uma falha (painel fechado, URL errada) vai para o
 // registro de eventos no máximo uma vez a cada 10 minutos, para não encher o registro enquanto o painel está fora.
 using System;
 using System.Collections.Generic;
@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using MultiLink.Common;
 
-namespace MultiLink.App
+namespace MultiLink.Notifications
 {
     public class PanelNotifier
     {
@@ -41,7 +41,7 @@ namespace MultiLink.App
         public Task Test(string url)
         {
             return Post(url, new Dictionary<string, object> {
-                { "title", "MultiLink" }, { "text", "Teste: os avisos de queda e volta dos links vão chegar aqui." }, { "level", "ok" } }, true);
+                { "title", "MultiLink" }, { "text", "Teste: os avisos do MultiLink vão chegar aqui." }, { "level", "ok" } }, true);
         }
 
         async Task Post(string url, Dictionary<string, object> payload, bool throwOnError)

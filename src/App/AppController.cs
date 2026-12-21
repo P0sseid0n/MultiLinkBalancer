@@ -8,6 +8,7 @@ using MultiLink.Common;
 using MultiLink.Downloads;
 using MultiLink.Links;
 using MultiLink.Monitoring;
+using MultiLink.Notifications;
 using MultiLink.Platform;
 using MultiLink.Proxy;
 using MultiLink.Storage;
@@ -34,6 +35,7 @@ namespace MultiLink.App
         internal readonly DownloadManager Downloads;
         internal readonly PortUsageMonitor Ports;
         internal readonly PanelNotifier Panel;
+        internal readonly NotificationCenter Notifications;
         // o "Desativar" do Gerenciador de Tarefas é lido a cada vez: pode mudar com o app aberto
         internal bool StartupEnabled { get { return startupRegistered && !StartupRegistration.DisabledInTaskManager; } }
         bool startupRegistered;
@@ -68,8 +70,14 @@ namespace MultiLink.App
             Downloads = new DownloadManager(Log);
             Ports = new PortUsageMonitor(Log);
             Panel = new PanelNotifier(Log);
+            Notifications = new NotificationCenter(Settings, Panel, host.Notify, () => Links.All()
+                .Where(link => link.Enabled && link.Health == LinkHealth.Ok).Select(link => link.Name).ToList());
             StartupTimeline.Mark("serviços");
             Monitor.HealthChanged += OnHealthChanged;
+            Monitor.BecameUnstable += (link, loss) =>
+                Notifications.Post(NotificationKind.LinkUnstable, link.Name, string.Format("{0}: {1}% dos pacotes se perdendo.", link.Name, loss));
+            Monitor.BecameStable += (link, loss) =>
+                Notifications.Post(NotificationKind.LinkStable, link.Name, string.Format("{0} estável de novo: {1}% de perda.", link.Name, loss));
             Microsoft.Win32.SystemEvents.PowerModeChanged += OnPowerModeChanged;
             Microsoft.Win32.SystemEvents.SessionEnding += OnSessionEnding;
             AppDomain.CurrentDomain.UnhandledException += (sender, e) => OnUnexpectedError(e.ExceptionObject as Exception, true);
@@ -245,6 +253,7 @@ namespace MultiLink.App
             Downloads.UpdateRates(seconds);
             MemoryTrim.Tick();
             Ports.Tick();
+            Notifications.Tick();
 
             if (Settings.AutoUpdate && !DevBuild.Available && now - openedAt > FirstUpdateCheckDelay && now - Updater.LastCheck >= UpdateCheckInterval)
             { var ignored = CheckUpdate(); }
@@ -423,15 +432,10 @@ namespace MultiLink.App
         }
 
         // ------------------------------------------------------------ avisos
-        void NotifyIfEnabled(string title, string message, bool alert)
+        // download acelerado: o DownloadManager avisa com (título, texto, falhou?); o título vem da NotificationCenter
+        void NotifyDownload(string title, string message, bool failed)
         {
-            if (Settings.Notify) host.Notify(title, message, alert);
-        }
-
-        // queda e volta de link também vão para o painel externo, se ligado em Ajustes (independe do balão do Windows)
-        void NotifyPanel(string title, string message, bool alert)
-        {
-            if (Settings.PanelNotify) Panel.Send(Settings.PanelNotifyUrl, title, message, alert ? "error" : "ok", alert);
+            Notifications.Post(failed ? NotificationKind.DownloadFailed : NotificationKind.DownloadDone, null, message);
         }
 
         void OnHealthChanged(Link link, string previous, string current)
@@ -450,9 +454,7 @@ namespace MultiLink.App
             var message = link.Name + ": " + LinkHealth.Describe(health) + "." +
                           (healthy.Count > 0 ? " Tráfego seguindo por " + string.Join(", ", healthy) + "." : " Nenhum outro link disponível.");
             Log.Add(message, ActivityLog.LinkDown);
-            if (!link.Enabled) return;
-            NotifyIfEnabled("Link fora do ar: " + link.Name, message, true);
-            NotifyPanel("Link fora do ar: " + link.Name, message, true);
+            if (link.Enabled) Notifications.Post(NotificationKind.LinkDown, link.Name, link.Name + ": " + LinkHealth.Describe(health) + ".");
         }
 
         void OnLinkBack(Link link, string previous)
@@ -461,9 +463,7 @@ namespace MultiLink.App
             var downtime = DateTime.Now - link.DownSince;
             var message = string.Format("{0} voltou a funcionar depois de {1}.", link.Name, FormatDuration(downtime));
             Log.Add(message, ActivityLog.LinkUp);
-            if (!link.Enabled || previous == LinkHealth.Disabled) return;
-            NotifyIfEnabled("Link de volta: " + link.Name, message, false);
-            NotifyPanel("Link de volta: " + link.Name, message, false);
+            if (link.Enabled && previous != LinkHealth.Disabled) Notifications.Post(NotificationKind.LinkUp, link.Name, message);
         }
 
         // ------------------------------------------------------------ atualização
@@ -475,7 +475,7 @@ namespace MultiLink.App
             Settings.Save();
             var message = "Versão " + Updater.Latest + " disponível (você tem a " + Updater.Current + "). Atualize em Ajustes.";
             Log.Add(message, ActivityLog.LinkUp);
-            host.Notify("Atualização do MultiLink", message, false);
+            Notifications.Post(NotificationKind.Update, null, message);
         }
     }
 }

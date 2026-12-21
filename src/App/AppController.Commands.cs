@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 using MultiLink.Links;
+using MultiLink.Notifications;
 using MultiLink.Platform;
 using MultiLink.Storage;
 
@@ -38,7 +39,7 @@ namespace MultiLink.App
                     var sum = await Links.TestSum();
                     return sum == null ? null : sum.ToState();
 
-                case "download.start": await Downloads.Start(Text(args, "url"), Links.Usable(), host.PickSavePath, NotifyIfEnabled); return null;
+                case "download.start": await Downloads.Start(Text(args, "url"), Links.Usable(), host.PickSavePath, NotifyDownload); return null;
                 case "download.cancel": Downloads.Cancel(); return null;
                 case "download.reveal": Downloads.Reveal(); return null;
                 case "download.clear": Downloads.Clear(); return null;

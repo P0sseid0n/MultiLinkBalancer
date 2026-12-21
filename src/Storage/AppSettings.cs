@@ -82,7 +82,7 @@ namespace MultiLink.Storage
         // ------------------------------------------------------------ avisos, atalhos e atualizações
         public bool Notify { get { return GetBool("notify", true); } set { Set("notify", value); } }
         public bool NotifySound { get { return GetBool("notifySound", true); } set { Set("notifySound", value); } }
-        // avisos de queda e volta também num painel externo (App.PanelNotifier), por POST JSON
+        // avisos também num painel externo, por POST JSON (quais: Notifications.NotificationCenter)
         public bool PanelNotify { get { return GetBool("panelNotify", false); } set { Set("panelNotify", value); } }
         public const string DefaultPanelNotifyUrl = "http://127.0.0.1:8765/api/notify";
         public string PanelNotifyUrl { get { return Get("panelUrl", DefaultPanelNotifyUrl); } set { Set("panelUrl", value); } }
