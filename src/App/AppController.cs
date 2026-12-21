@@ -438,6 +438,8 @@ namespace MultiLink.App
             Notifications.Post(failed ? NotificationKind.DownloadFailed : NotificationKind.DownloadDone, null, message);
         }
 
+        readonly HashSet<Link> downNotified = new HashSet<Link>(); // links com a queda avisada e a volta ainda não (thread da janela)
+
         void OnHealthChanged(Link link, string previous, string current)
         {
             bool wentDown = previous == LinkHealth.Ok, cameBack = current == LinkHealth.Ok;
@@ -454,7 +456,9 @@ namespace MultiLink.App
             var message = link.Name + ": " + LinkHealth.Describe(health) + "." +
                           (healthy.Count > 0 ? " Tráfego seguindo por " + string.Join(", ", healthy) + "." : " Nenhum outro link disponível.");
             Log.Add(message, ActivityLog.LinkDown);
-            if (link.Enabled) Notifications.Post(NotificationKind.LinkDown, link.Name, link.Name + ": " + LinkHealth.Describe(health) + ".");
+            if (!link.Enabled) return;
+            Notifications.Post(NotificationKind.LinkDown, link.Name, link.Name + ": " + LinkHealth.Describe(health) + ".");
+            downNotified.Add(link);
         }
 
         void OnLinkBack(Link link, string previous)
@@ -463,7 +467,9 @@ namespace MultiLink.App
             var downtime = DateTime.Now - link.DownSince;
             var message = string.Format("{0} voltou a funcionar depois de {1}.", link.Name, FormatDuration(downtime));
             Log.Add(message, ActivityLog.LinkUp);
-            if (link.Enabled && previous != LinkHealth.Disabled) Notifications.Post(NotificationKind.LinkUp, link.Name, message);
+            // A volta é avisada quando a queda foi: um adaptador que o Windows desligou sozinho (placa USB que reinicia)
+            // cai como "desativado" e precisa do aviso de volta; o que você desativou não teve aviso de queda nem tem de volta.
+            if (downNotified.Remove(link) && link.Enabled) Notifications.Post(NotificationKind.LinkUp, link.Name, message);
         }
 
         // ------------------------------------------------------------ atualização
