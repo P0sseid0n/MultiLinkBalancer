@@ -76,7 +76,8 @@ ui/src/
     home/       HomeScreen, PowerButton, EventBar, LinkItem
     history/    HistoryScreen
     download/   DownloadScreen, DownloadPanel
-    settings/   SettingsScreen, SettingsForm
+    settings/   SettingsScreen (índice e páginas), SettingsIndex, uma *Settings por página, SettingField;
+                settings.js tem as opções e o resumo que cada página mostra no índice
 ```
 
 Componentes de `screens/` podem usar `state/`, `api/`, `lib/` e `components/`; os de `components/`

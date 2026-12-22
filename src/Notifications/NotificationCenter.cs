@@ -3,7 +3,7 @@
 // Para onde vai cada tipo:
 //   tela (balão do Windows): queda e volta de link, download concluído ou com falha (com "Avisar" ligado em
 //     Ajustes) e atualização disponível (sempre, uma vez por versão)
-//   painel (POST no endereço de Ajustes, com "Enviar para o painel" ligado): queda e volta de link, link instável e
+//   painel (POST no endereço de Ajustes, com "Enviar avisos para o painel do celular" ligado): queda e volta de link, link instável e
 //     estável de novo, download concluído ou com falha
 //
 // Agrupamento: cada destino espera GroupWindow depois do primeiro aviso e manda o que chegou nesse tempo num aviso

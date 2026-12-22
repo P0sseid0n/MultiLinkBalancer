@@ -147,6 +147,8 @@ export function createMock(deliver) {
       if (key === 'port') {
         if (state.proxy.running) throw new Error('Pare o proxy antes de mudar a porta.');
         state.proxy.port = Number(value);
+      } else if (key === 'pinned' && value.split('\n').some((entry) => entry && !/[.:]/.test(entry))) {
+        throw new Error('Não reconheci ' + value.split('\n').filter((entry) => !/[.:]/.test(entry)).join(', ') + '. Use um domínio (icloud.com), um IP ou uma faixa (17.0.0.0/8).');
       } else if (key === 'lan' || key === 'system') state.proxy[key] = value;
       else if (key === 'capture') {
         state.capture.on = value;

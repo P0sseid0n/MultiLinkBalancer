@@ -30,7 +30,7 @@ Fechar a janela mantém o app na bandeja (monitorando quedas). Para encerrar: **
 
 O `.exe` funciona de qualquer pasta. Para **iniciar com o Windows já como administrador** (necessário para a captura e
 para tirar link caído do roteamento), ele precisa estar numa pasta que só administradores alteram: em *Ajustes >
-Sistema*, **Instalar no computador** copia o app para `C:\Program Files\MultiLinkBalancer`, cria o atalho no Menu
+Aplicativo*, **Instalar no computador** copia o app para `C:\Program Files\MultiLinkBalancer`, cria o atalho no Menu
 Iniciar e o item em *Aplicativos instalados* do Windows, e reabre de lá (o Windows pede confirmação de administrador).
 Os ajustes continuam os mesmos, e o `.exe` usado antes pode ser apagado. Instalado, só a instância de administrador
 troca o `.exe`: **Atualizar** sem administrador reabre o app elevado, que atualiza sozinho.
@@ -68,7 +68,7 @@ roteador ou a mesma operadora) ou o PC não dá conta de mais tráfego.
   **mais lenta**. Peso 0 = não usar.
 - **Distribuição**: *Proporcional aos pesos* (padrão), *Menos conexões*, *Só um link, com reserva* ou *Menor latência*
   (usa o link de menor ping no momento, pela média móvel; só troca quando outro fica claramente mais rápido).
-- **Considerar perda de pacotes e jitter** (ligado por padrão): um link que está perdendo pacotes recebe menos
+- **Poupar link que perde pacotes** (ligado por padrão): um link que está perdendo pacotes recebe menos
   conexões até melhorar (10% de perda → cerca de 2/3 do peso; 30% ou mais → quase nada). No modo *Menor latência*,
   perda e jitter também contam, não só o ping.
 - **Manter cada site no mesmo link**: ligue se algum site (banco, login) desconectar por trocar de IP.
@@ -80,14 +80,14 @@ roteador ou a mesma operadora) ou o PC não dá conta de mais tráfego.
   voltaria para o IPv4; a regra sai ao desligar a captura (ou, depois de uma queda, na abertura seguinte); sem isso, quem prefere IPv6 (navegadores, apps capturados) mandaria tudo só pelos links com IPv6. O custo:
   sites só IPv6 ficam sem conexão nesse caso. *Sempre* usa IPv6 pelos links que têm; *Nunca* recusa todo IPv6. Nos
   modos de um link só (*Só um link, com reserva* e *Menor latência*), o automático não recusa.
-- **Aceitar conexões de outros aparelhos da rede**: outros dispositivos podem usar `IP-deste-PC:1080` como proxy.
+- **Aceitar outros aparelhos da rede**: outros dispositivos podem usar `IP-deste-PC:1080` como proxy.
   Eles só chegam à internet: pedidos para o próprio PC (`localhost`, os IPs dele) ou para redes de outro adaptador
   (WSL, Docker, VPN) são recusados e aparecem no registro de eventos. Esses destinos ficam para os programas deste PC.
 
 ## Capturar todos os programas
 
 Por padrão só passa pelo MultiLink o que respeita o proxy do Windows (navegadores, Store, Windows Update...).
-Com **Capturar todos os programas** (Ajustes, requer administrador) o resto também passa: jogos, apps de chat,
+Com **Capturar todos os programas** (Ajustes > O que passa pelo MultiLink, requer administrador) o resto também passa: jogos, apps de chat,
 linha de comando e tráfego UDP.
 
 Como funciona: o [tun2socks](https://github.com/xjasonlyu/tun2socks) cria um adaptador de rede virtual
@@ -128,7 +128,7 @@ dos últimos 30 dias (causa e duração) e os dados recebidos por dia. Um ponto 
 ## Atalhos e bandeja
 
 - **Ctrl+Alt+M** liga/desliga o MultiLink; **Ctrl+Alt+N** abre/fecha o painel (de qualquer programa;
-  podem ser desligados em Ajustes > Avisos).
+  podem ser desligados em Ajustes > Aplicativo).
 - O menu do ícone da bandeja liga/desliga, troca o modo de distribuição, inclui/retira links, mede a velocidade e testa a soma
   (o resultado chega num aviso do Windows).
 
@@ -173,7 +173,7 @@ no registro de eventos, até a perda voltar para 3% ou menos.
 ## Atualizações
 
 Uma vez por dia (e 30 s depois de abrir) o app consulta a última release deste repositório no GitHub e avisa se há
-versão nova. Em *Ajustes > Atualizações*, **Atualizar** baixa o `.exe`, confere o SHA-256 publicado junto com ele,
+versão nova. Em *Ajustes > Aplicativo*, **Atualizar** baixa o `.exe`, confere o SHA-256 publicado junto com ele,
 troca o executável e reinicia. A consulta usa a API pública do GitHub, então só funciona com o repositório público.
 
 ## Memória
@@ -204,7 +204,7 @@ em Arquivos de Programas são removidos. Os ajustes e logs ficam: apague `%APPDA
 
 Sem instalar (só o `.exe`):
 
-1. Em *Ajustes*, desligue **Iniciar com o Windows** (se ele foi ligado com o app aberto como administrador, desligue
+1. Em *Ajustes > Aplicativo*, desligue **Iniciar com o Windows** (se ele foi ligado com o app aberto como administrador, desligue
    também como administrador, para remover a tarefa agendada).
 2. Clique em **Sair**: o proxy do Windows, as rotas e o adaptador de captura voltam ao que eram.
 3. Apague o `MultiLinkBalancer.exe` e as pastas `%APPDATA%\MultiLinkBalancer` e `%LOCALAPPDATA%\MultiLinkBalancer`.
@@ -262,7 +262,7 @@ desenvolvimento (com o `build.ps1` ao lado do .exe), sem administrador e para um
 ```
 
 **Modo de desenvolvimento:** com o `.exe` na pasta do repositório (ao lado do `build.ps1`), o app mostra uma faixa
-nos Ajustes e troca a seção "Atualizações" por "Desenvolvimento". Nesse modo ele não procura nem instala versões do
+nos Ajustes e, em *Aplicativo*, troca a seção "Atualizações" por "Desenvolvimento". Nesse modo ele não procura nem instala versões do
 GitHub (trocaria o build local pelo da release), libera o DevTools (F12, F5) e tem **Recompilar e reiniciar**, também
 no menu da bandeja, que roda o `build.ps1 -Restart` numa janela do PowerShell (se falhar, a janela fica aberta com o erro).
 

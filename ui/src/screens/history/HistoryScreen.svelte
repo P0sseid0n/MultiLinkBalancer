@@ -259,8 +259,8 @@
 {/if}
 
 <style>
-  /* mesmo ritmo dos Ajustes: seções bem separadas, título e uma linha antes do conteúdo */
-  h2 { font-size: 14px; font-weight: 600; color: var(--ink-soft); margin-bottom: 4px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+  /* mesmo título de seção dos Ajustes, aqui com uma linha antes da lista */
+  h2 { font-size: 16px; margin-bottom: 4px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
   .count { font-weight: 400; font-size: 12.5px; color: var(--ink-3); margin-left: 6px; }
 
   .filters { display: inline-flex; gap: 2px; padding: 2px; margin-bottom: 22px; background: var(--surface); border-radius: var(--radius-s); }

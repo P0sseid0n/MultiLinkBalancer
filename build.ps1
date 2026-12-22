@@ -26,10 +26,10 @@ $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 $out = if ($Out) { $Out } else { Join-Path $root 'MultiLinkBalancer.exe' }
 $final = $out
 if ($Install) {
-    # a cópia instalada pelo app (Ajustes > Instalar no computador, src/Platform/Installation.cs)
+    # a cópia instalada pelo app (Ajustes > Aplicativo > Instalar no computador, src/Platform/Installation.cs)
     $Restart = $true
     $final = Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'MultiLinkBalancer\MultiLinkBalancer.exe'
-    if (-not (Test-Path $final)) { throw "O MultiLink não está instalado ($final): instale pelo app em Ajustes > Instalar no computador." }
+    if (-not (Test-Path $final)) { throw "O MultiLink não está instalado ($final): instale pelo app em Ajustes > Aplicativo > Instalar no computador." }
     $out = Join-Path $env:TEMP 'multilink-build\MultiLinkBalancer.new.exe' # a pasta instalada só aceita gravação de administrador
 }
 elseif ($Restart) { $out = "$final.new" } # o app aberto segura o .exe: compila ao lado e troca depois que ele fechar

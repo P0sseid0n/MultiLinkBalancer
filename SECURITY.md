@@ -18,7 +18,7 @@ crédito para quem relatou, se a pessoa quiser.
 
 Só a versão mais recente, publicada em
 [Releases](https://github.com/P0sseid0n/MultiLinkBalancer/releases/latest). As correções saem em versões novas, e o app avisa
-quando há uma (a atualização fica em *Ajustes*).
+quando há uma (a atualização fica em *Ajustes > Aplicativo*).
 
 ## O que interessa em especial
 
