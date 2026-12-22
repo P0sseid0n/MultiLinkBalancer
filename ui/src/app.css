@@ -15,6 +15,7 @@
   --line: #242a32;
   --line-soft: #20262d;
   --line-strong: #2a3139;  /* divisória dentro de um bloco elevado */
+  --field-line: #66707b;   /* contorno de campo e de opção: 3:1 sobre o fundo */
   --hover-line: #3a434e;   /* borda sob o cursor */
   --track: #222830;        /* trilho de barras de progresso */
   --dot-neutral: #5d6670;
@@ -153,13 +154,13 @@ p, .help, .desc, .mode-description { text-wrap: pretty; }
 
 input[type="text"], input[type="url"], input[type="number"], select, textarea {
   height: 36px; padding: 0 10px;
-  border: 1px solid var(--surface-3); border-radius: var(--radius-s);
+  border: 1px solid var(--field-line); border-radius: var(--radius-s);
   background: var(--band); color: var(--ink);
   transition: border-color .18s;
 }
-input:hover:not(:disabled):not(:focus), select:hover:not(:disabled), textarea:hover:not(:focus) { border-color: var(--hover-line); }
+input:hover:not(:disabled):not(:focus), select:hover:not(:disabled), textarea:hover:not(:focus) { border-color: var(--ink-2); }
 input:disabled { opacity: .6; }
-input::placeholder { color: var(--ink-4); }
+input::placeholder { color: var(--ink-3); }
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offset: 0; }
 
 .panel {
