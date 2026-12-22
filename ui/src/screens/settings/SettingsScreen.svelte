@@ -1,9 +1,8 @@
 <script>
-  // Tela de ajustes: download acelerado no topo e, abaixo, todos os ajustes.
+  // Tela de ajustes: todos os ajustes, em seções.
   import PageHeader from '../../components/PageHeader.svelte';
   import { app } from '../../state/app.svelte.js';
   import DevBanner from './DevBanner.svelte';
-  import DownloadPanel from './DownloadPanel.svelte';
   import SettingsForm from './SettingsForm.svelte';
 
   let { onBack } = $props();
@@ -13,7 +12,6 @@
 
 <div class="sections">
   {#if app.state.dev}<DevBanner />{/if}
-  <DownloadPanel />
   <SettingsForm />
 </div>
 

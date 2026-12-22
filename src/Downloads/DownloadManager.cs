@@ -36,13 +36,13 @@ namespace MultiLink.Downloads
             if (current != null) throw new Exception("Já existe um download em andamento.");
             Uri uri;
             if (string.IsNullOrWhiteSpace(url) || !Uri.TryCreate(url.Trim(), UriKind.Absolute, out uri) || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
-                throw new Exception("Informe um link que comece com http:// ou https://");
+                throw new Exception("Informe um endereço que comece com http:// ou https://");
             if (links.Count == 0) throw new Exception("Nenhum link online e ativo para baixar.");
 
             state = Probing; message = "Verificando o arquivo..."; fileName = null; filePath = null; finalBytesPerLink = null;
             DownloadProbe probe;
             try { probe = await SegmentedDownload.Probe(uri.ToString()); }
-            catch (Exception ex) { state = null; throw new Exception("Não foi possível acessar o link: " + ex.Message); }
+            catch (Exception ex) { state = null; throw new Exception("Não foi possível acessar o endereço: " + ex.Message); }
 
             var path = pickSavePath(SuggestedFileName(probe.FinalUri));
             if (path == null) { state = null; return; }

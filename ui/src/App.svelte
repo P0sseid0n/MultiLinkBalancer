@@ -5,13 +5,14 @@
   import HomeScreen from './screens/home/HomeScreen.svelte';
   import SettingsScreen from './screens/settings/SettingsScreen.svelte';
   import HistoryScreen from './screens/history/HistoryScreen.svelte';
+  import DownloadScreen from './screens/download/DownloadScreen.svelte';
   import LoadingSkeleton from './components/LoadingSkeleton.svelte';
   import Toasts from './components/Toasts.svelte';
   import ConfirmDialog from './components/ConfirmDialog.svelte';
 
   initStore();
 
-  let screen = $state('home'); // 'home' | 'settings' | 'history'
+  let screen = $state('home'); // 'home' | 'settings' | 'history' | 'download'
   let scroller;
   function goHome() {
     screen = 'home';
@@ -32,9 +33,12 @@
       {#key screen}
         <div class="enter">
           {#if screen === 'home'}
-            <HomeScreen onSettings={() => (screen = 'settings')} onHistory={() => (screen = 'history')} />
+            <HomeScreen onSettings={() => (screen = 'settings')} onHistory={() => (screen = 'history')}
+              onDownload={() => (screen = 'download')} />
           {:else if screen === 'history'}
             <HistoryScreen onBack={goHome} />
+          {:else if screen === 'download'}
+            <DownloadScreen onBack={goHome} />
           {:else}
             <SettingsScreen onBack={goHome} />
           {/if}

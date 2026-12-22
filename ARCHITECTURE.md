@@ -75,7 +75,8 @@ ui/src/
   screens/    uma pasta por tela, com as peças só dela
     home/       HomeScreen, PowerButton, EventBar, LinkItem
     history/    HistoryScreen
-    settings/   SettingsScreen, DownloadPanel, SettingsForm
+    download/   DownloadScreen, DownloadPanel
+    settings/   SettingsScreen, SettingsForm
 ```
 
 Componentes de `screens/` podem usar `state/`, `api/`, `lib/` e `components/`; os de `components/`

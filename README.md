@@ -40,7 +40,7 @@ troca o `.exe`: **Atualizar** sem administrador reabre o app elevado, que atuali
 | Situação | Soma os links? |
 |---|---|
 | Navegador, speedtest, vários downloads, Steam, torrent via SOCKS5 | **Sim**: cada conexão sai por um link, na proporção dos pesos |
-| Um arquivo pelo *Download acelerado* (engrenagem) | **Sim**: o arquivo é dividido em partes (HTTP Range) baixadas pelos links em paralelo |
+| Um arquivo pelo *Download acelerado* (seta para baixo, no topo da janela) | **Sim**: o arquivo é dividido em partes (HTTP Range) baixadas pelos links em paralelo |
 | Uma única conexão (um stream, um download comum de 1 conexão, jogo online) | **Não**: uma conexão TCP sai por um link só |
 | Tráfego UDP (jogos, chamadas de voz/vídeo, QUIC) | Só com *Capturar todos os programas*: cada fluxo sai por um link (balanceia, não soma) |
 

@@ -9,7 +9,7 @@
   import LinkItem from './LinkItem.svelte';
   import EmptyState from '../../components/EmptyState.svelte';
 
-  let { onSettings, onHistory } = $props();
+  let { onSettings, onHistory, onDownload } = $props();
 
   const IDLE_BELOW = 12500; // bytes/s (100 kbps): abaixo disso a divisão mostrada é a prevista pelos pesos
 
@@ -58,10 +58,13 @@
 <header>
   <span class="brand">MultiLink</span>
   <div class="tools">
+    <button class="icon-btn" aria-label="Download acelerado" title="Download acelerado" onclick={onDownload}>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10.5l5 5 5-5M4 20h16" /></svg>
+    </button>
     <button class="icon-btn" aria-label="Histórico de velocidade e quedas" title="Histórico" onclick={onHistory}>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18" /><path d="m7 15 4-5 3 3 5-7" /></svg>
     </button>
-    <button class="icon-btn" aria-label="Ajustes e download" title="Ajustes" onclick={onSettings}>
+    <button class="icon-btn" aria-label="Ajustes" title="Ajustes" onclick={onSettings}>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
     </button>
     <WindowControls />

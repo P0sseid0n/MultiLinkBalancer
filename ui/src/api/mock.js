@@ -197,7 +197,7 @@ export function createMock(deliver) {
       return state.sumTest.result;
     },
     'download.start': ({ url }) => {
-      if (!/^https?:\/\//.test(url || '')) throw new Error('Informe um link que comece com http:// ou https://');
+      if (!/^https?:\/\//.test(url || '')) throw new Error('Informe um endereço que comece com http:// ou https://');
       const name = url.split('/').pop() || 'download.bin';
       state.download = {
         state: 'running', name, path: `C:\\Users\\voce\\Downloads\\${name}`, message: null, total: 1.4e9, done: 0, rate: 0, avgMbps: 0,

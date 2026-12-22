@@ -29,13 +29,10 @@
 </script>
 
 <div class="download">
-  <section class="intro">
-    <h2>Download acelerado</h2>
-    <p>Cole o link de um arquivo grande. O MultiLink divide o arquivo em partes e baixa cada parte por um link diferente, somando a velocidade de todos num único download.</p>
-  </section>
+  <p class="intro">Para arquivos grandes: cada parte do arquivo baixa por um dos seus links, e as velocidades se somam.</p>
 
-  <form class="panel url-form" onsubmit={start}>
-    <label class="sr-only" for="download-url">Link do arquivo</label>
+  <form class="url-form" onsubmit={start}>
+    <label for="download-url">Endereço do arquivo</label>
     <input id="download-url" type="url" placeholder="https://exemplo.com/arquivo.iso" bind:value={url} disabled={busy} autocomplete="off" />
     <button class="btn primary" type="submit" disabled={busy || starting || !url.trim()}>
       {starting ? 'Verificando…' : 'Baixar com todos os links'}
@@ -78,15 +75,14 @@
       {/if}
     </section>
   {:else}
-    <p class="empty">Funciona com servidores que aceitam download em partes, como a maioria dos sites de arquivos, ISOs e CDNs. Se o servidor não aceitar, o arquivo é baixado normalmente por um link só.</p>
+    <p class="empty">Se o servidor não aceitar download em partes, o arquivo baixa por um link só.</p>
   {/if}
 </div>
 
 <style>
-  .intro { margin-bottom: 18px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
-  .intro h2 { font-size: 14px; color: var(--ink-soft); }
-  .intro p { color: var(--ink-3); margin-top: 14px; font-size: 12.5px; }
-  .url-form { display: flex; flex-direction: column; gap: 10px; padding: 0; border: 0; background: transparent; }
+  .intro { margin-bottom: 20px; color: var(--ink-2); font-size: 13px; }
+  .url-form { display: grid; gap: 8px; }
+  .url-form label { font-weight: 500; }
   .url-form input { width: 100%; }
   .progress { margin-top: 16px; padding: 14px 14px 16px; animation: rise .3s var(--ease-out) both; }
   .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 8px 16px; margin-bottom: 14px; }
