@@ -79,7 +79,8 @@ ui/src/
 ```
 
 Componentes de `screens/` podem usar `state/`, `api/`, `lib/` e `components/`; os de `components/`
-recebem tudo por props (exceto `Toasts` e `ConfirmDialog`, que exibem o estado global).
+recebem tudo por props (exceto `Toasts` e `ConfirmDialog`, que exibem o estado global, e `PageHeader`,
+que não volta com Esc enquanto há uma confirmação aberta).
 
 ## Contrato entre o app e a interface
 

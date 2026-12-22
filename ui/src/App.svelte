@@ -12,14 +12,15 @@
   initStore();
 
   let screen = $state('home'); // 'home' | 'settings' | 'history'
-  const goHome = () => (screen = 'home');
   let scroller;
+  function goHome() {
+    screen = 'home';
+    if (scroller) scroller.scrollTop = 0;
+  }
 
   // painel reaberto com a interface que ficou escondida na bandeja: começa da tela inicial, como numa abertura nova
   onMessage((message) => {
-    if (message.type !== 'panel.opened') return;
-    screen = 'home';
-    if (scroller) scroller.scrollTop = 0;
+    if (message.type === 'panel.opened') goHome();
   });
 </script>
 

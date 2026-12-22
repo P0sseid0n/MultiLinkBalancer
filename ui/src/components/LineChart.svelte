@@ -57,7 +57,7 @@
     if (!times.length) return;
     if (event.key === 'ArrowLeft') hoverIndex = Math.max(0, (hoverIndex ?? times.length) - 1);
     else if (event.key === 'ArrowRight') hoverIndex = Math.min(times.length - 1, (hoverIndex ?? -1) + 1);
-    else if (event.key === 'Escape') hoverIndex = null;
+    else if (event.key === 'Escape' && hoverIndex != null) hoverIndex = null; // sem ponto escolhido, o Esc volta de tela
     else return;
     event.preventDefault();
   }

@@ -62,9 +62,10 @@
   /* sombras tingidas com o azul-grafite do fundo, luz vinda de cima */
   --shadow-pop: 0 1px 0 rgb(255 255 255 / .04) inset, 0 12px 32px -8px rgb(4 8 14 / .6), 0 2px 6px rgb(4 8 14 / .35);
 
-  /* camadas: grão sobre o conteúdo, quadro do gráfico acima dele, avisos por cima de tudo */
+  /* camadas: grão sobre o conteúdo, quadro do gráfico acima dele, topo fixo das telas, avisos por cima de tudo */
   --z-grain: 1;
   --z-tooltip: 2;
+  --z-header: 3;
   --z-toast: 20;
 
   --ease-out: cubic-bezier(.22, 1, .36, 1);
