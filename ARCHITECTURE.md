@@ -52,7 +52,7 @@ ao `AppController` e publica o estado que ele devolve.
 |---|---|---|
 | `Program.cs` | Entrada: instância única, DPI, carregamento do WebView2 | `Program` |
 | `Common/` | Utilidades sem regra de negócio | `ActivityLog`, `SocketExtensions`, `StreamExtensions`, `UnixTime` |
-| `Storage/` | Persistência local | `AppPaths`, `AppSettings` (config.ini com propriedades tipadas) |
+| `Storage/` | Persistência local | `AppPaths`, `AppSettings` (config.ini com propriedades tipadas), `SafeFile` (gravação que uma queda de energia não deixa pela metade) |
 | `Links/` | O domínio: links e a escolha do link de cada conexão | `Link`, `LinkQuality`, `LinkTraffic`, `LinkIpv6`, `LinkHealth`, `Balancer`, `AutoWeights`, `AdapterDiscovery` |
 | `Proxy/` | Servidor SOCKS4/SOCKS5/HTTP na porta local e relé UDP | `ProxyServer`, `Socks4Handshake`, `Socks5Handshake`, `HttpProxyHandshake`, `BalancedConnector`, `DirectDestination`, `UdpAssociation` |
 | `Monitoring/` | Saúde dos links, quedas, failover pelo roteamento, histórico e medição | `HealthChecker`, `IcmpPing`, `LinkMonitor`, `RouteFailover`, `PortUsageMonitor`, `UsageHistory`, `SpeedTest` |

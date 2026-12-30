@@ -12,6 +12,7 @@ namespace MultiLink.Storage
     public class AppSettings
     {
         static readonly string FilePath = Path.Combine(AppPaths.Roaming, "config.ini");
+        static readonly object saveSync = new object(); // o arquivo temporário é um só
         readonly Dictionary<string, string> values = new Dictionary<string, string>();
 
         public static AppSettings Load()
@@ -34,8 +35,13 @@ namespace MultiLink.Storage
         {
             try
             {
-                Directory.CreateDirectory(AppPaths.Roaming);
-                File.WriteAllLines(FilePath, values.Select(pair => pair.Key + "=" + pair.Value), Encoding.UTF8);
+                lock (saveSync)
+                {
+                    // o texto fica pronto antes de tocar no disco: um erro aqui não estraga o arquivo
+                    var text = string.Concat(values.Select(pair => pair.Key + "=" + pair.Value + "\r\n").ToList());
+                    Directory.CreateDirectory(AppPaths.Roaming);
+                    SafeFile.WriteAllText(FilePath, text);
+                }
             }
             catch { }
         }
