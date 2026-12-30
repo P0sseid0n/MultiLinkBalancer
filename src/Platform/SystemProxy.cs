@@ -34,9 +34,9 @@ namespace MultiLink.Platform
                     if (!settings.SystemProxyApplied)
                     {
                         var enabled = key.GetValue("ProxyEnable");
-                        settings.Set("prev.ProxyEnable", enabled == null ? "" : enabled.ToString());
-                        settings.Set("prev.ProxyServer", (key.GetValue("ProxyServer") ?? Missing).ToString());
-                        settings.Set("prev.ProxyOverride", (key.GetValue("ProxyOverride") ?? Missing).ToString());
+                        SavePrevious(settings, enabled == null ? "" : enabled.ToString(),
+                            (key.GetValue("ProxyServer") ?? Missing).ToString(), (key.GetValue("ProxyOverride") ?? Missing).ToString());
+                        ForgetOwnProxy(settings, port);
                     }
                     key.SetValue("ProxyEnable", 1, RegistryValueKind.DWord);
                     key.SetValue("ProxyServer", "127.0.0.1:" + port);
@@ -53,6 +53,7 @@ namespace MultiLink.Platform
             lock (sync)
             {
                 if (!settings.SystemProxyApplied) return;
+                ForgetOwnProxy(settings, settings.Port); // config.ini gravado por uma versão sem esta verificação
                 using (var key = Registry.CurrentUser.CreateSubKey(InternetSettingsKey))
                 {
                     int enabled;
@@ -65,6 +66,24 @@ namespace MultiLink.Platform
                 settings.Save();
             }
             NotifyWindows();
+        }
+
+        static void SavePrevious(AppSettings settings, string enabled, string server, string bypass)
+        {
+            settings.Set("prev.ProxyEnable", enabled);
+            settings.Set("prev.ProxyServer", server);
+            settings.Set("prev.ProxyOverride", bypass);
+        }
+
+        // A configuração "anterior" é o próprio MultiLink (o registro ficou apontado para ele e o config.ini perdeu o
+        // "proxyApplied"): vale como sem proxy. Devolvida como está, o Windows ligaria sem internet até o MultiLink
+        // abrir, e a partida seguinte a guardaria de novo. O "*.multilink" das exceções reconhece outra porta.
+        static void ForgetOwnProxy(AppSettings settings, int port)
+        {
+            var server = settings.Get("prev.ProxyServer", Missing);
+            bool own = server == "127.0.0.1:" + port ||
+                (server.StartsWith("127.0.0.1:", StringComparison.Ordinal) && settings.Get("prev.ProxyOverride", "").Contains("*.multilink"));
+            if (own) SavePrevious(settings, "0", Missing, Missing);
         }
 
         static void RestoreString(RegistryKey key, string name, string value)
